@@ -1,0 +1,58 @@
+# Fabrique l'installateur Windows de TED Manager et le publie ici, gratuitement (dépôt public).
+# Le code reste dans le dépôt privé : il est lu grâce à une clé en lecture seule (secret SOURCE_DEPLOY_KEY),
+# jamais copié dans ce dépôt. Déclenché à la main (onglet Actions) ou par Claude.
+name: Fabriquer une version
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branche ou version du code à fabriquer"
+        required: false
+        default: main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fabriquer
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Récupérer le code (dépôt privé, lecture seule)
+        uses: actions/checkout@v4
+        with:
+          repository: alexandrermgpro/vinted-manager
+          ref: ${{ inputs.ref }}
+          ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Installer les composants
+        run: npm install --no-audit --no-fund
+
+      - name: Tests
+        run: npm test
+
+      - name: Vérifier le détourage (modèle + moteur ONNX)
+        run: node scripts/check-detourage.js
+
+      - name: Vérifier le détourage dans Electron
+        run: npx electron scripts/check-electron.js
+
+      - name: Vérifier la reconnaissance (OpenCV + PaddleOCR)
+        run: npx electron scripts/check-recognition.js
+
+      - name: DLL du moteur ONNX
+        run: node scripts/onnx-dlls.js
+
+      - name: Fabriquer et publier l'installateur
+        run: npx electron-builder --win nsis --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
