@@ -1,0 +1,22 @@
+# Valide une version bêta : elle devient la version STABLE reçue par tous les clients.
+# Déclenché à la main (onglet Actions) ou par Claude, après que tu as testé la version en bêta.
+name: Valider une version
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Numéro de la version à valider (ex. 3.87.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  valider:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Passer la version en stable
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "v${{ inputs.version }}" --repo "${{ github.repository }}" --prerelease=false --latest
