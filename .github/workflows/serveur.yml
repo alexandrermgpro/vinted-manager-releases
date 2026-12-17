@@ -36,7 +36,7 @@ jobs:
       - name: Vérifier le serveur
         run: node --input-type=module -e "await import('./server/llm-gateway/gateway.mjs'); console.log('ok')"
 
-      - name: Mettre en ligne sur Cloudflare (code seulement : variables, secrets et liaisons restent ceux de Cloudflare)
+      - name: "Mettre en ligne sur Cloudflare (code seulement, variables et secrets gardés)"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ACCOUNT: b25f5a1c315676c27e85d4990042ac53
