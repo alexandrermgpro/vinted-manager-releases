@@ -1,0 +1,44 @@
+# Met en ligne le serveur de TED Manager (Cloudflare Worker « ted-gateway ») depuis le dépôt privé.
+# Secrets nécessaires dans ce dépôt : SOURCE_DEPLOY_KEY (déjà là) et CLOUDFLARE_API_TOKEN (jeton qui ne peut déployer que ce Worker).
+name: Mettre en ligne le serveur
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branche ou version du code"
+        required: false
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: serveur
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code (dépôt privé, lecture seule)
+        uses: actions/checkout@v4
+        with:
+          repository: alexandrermgpro/vinted-manager
+          ref: ${{ inputs.ref }}
+          ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Vérifier le serveur
+        run: node --input-type=module -e "await import('./server/llm-gateway/gateway.mjs'); console.log('ok')"
+
+      - name: Mettre en ligne sur Cloudflare
+        working-directory: server/llm-gateway
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: b25f5a1c315676c27e85d4990042ac53
+        run: npx --yes wrangler@4 deploy -c wrangler.deploy.toml
