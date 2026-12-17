@@ -1,0 +1,42 @@
+# Met en ligne le site tedmanager.com (Worker « tedmanager », fichiers statiques) depuis le dépôt privé.
+# Secrets : SOURCE_DEPLOY_KEY (déjà là) et CLOUDFLARE_SITE_TOKEN (jeton « CI/CD externe » du Worker tedmanager).
+name: Mettre en ligne le site
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branche ou version du code"
+        required: false
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code (dépôt privé, lecture seule)
+        uses: actions/checkout@v4
+        with:
+          repository: alexandrermgpro/vinted-manager
+          ref: ${{ inputs.ref }}
+          ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fabriquer le site
+        run: python3 site/build.py
+      - name: Mettre en ligne sur Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_SITE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: b25f5a1c315676c27e85d4990042ac53
+          WORKER: tedmanager
+          SITE_DIR: site/dist
+        run: node site/deploy.mjs
