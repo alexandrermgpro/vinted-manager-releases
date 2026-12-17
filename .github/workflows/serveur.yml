@@ -36,9 +36,17 @@ jobs:
       - name: Vérifier le serveur
         run: node --input-type=module -e "await import('./server/llm-gateway/gateway.mjs'); console.log('ok')"
 
-      - name: Mettre en ligne sur Cloudflare
-        working-directory: server/llm-gateway
+      - name: Mettre en ligne sur Cloudflare (code seulement : variables, secrets et liaisons restent ceux de Cloudflare)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: b25f5a1c315676c27e85d4990042ac53
-        run: npx --yes wrangler@4 deploy -c wrangler.deploy.toml
+          ACCOUNT: b25f5a1c315676c27e85d4990042ac53
+        run: |
+          cp server/llm-gateway/gateway.mjs worker.js
+          printf '{"main_module":"worker.js"}' > meta.json
+          code=$(curl -sS -o out.json -w '%{http_code}' -X PUT \
+            "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/workers/scripts/ted-gateway/content" \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            -F "metadata=@meta.json;type=application/json" \
+            -F "worker.js=@worker.js;type=application/javascript+module")
+          echo "HTTP $code"; python3 -c "import json;j=json.load(open('out.json'));print('success',j.get('success'),j.get('errors'))"
+          test "$code" = "200"
