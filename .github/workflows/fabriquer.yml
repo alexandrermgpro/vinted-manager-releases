@@ -61,3 +61,17 @@ jobs:
         run: npx electron-builder --win nsis --publish always --config.publish.releaseType=${{ inputs.channel == 'stable' && 'release' || 'prerelease' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: "Annonce Discord (si le salon est relié)"
+        if: ${{ success() && inputs.channel == 'stable' && env.DISCORD_WEBHOOK != '' }}
+        shell: bash
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          SUBJ=$(git log -1 --format=%s | sed -E 's/^[0-9.]+ *[:—-] *//')
+          node -e '
+            const [ver, subj] = process.argv.slice(1);
+            const body = { username: "TED Manager", embeds: [{ title: "Nouvelle version " + ver, description: subj.slice(0, 1500) + "\n\nDans l’appli : Paramètres → Rechercher une mise à jour.", color: 0x2ec4b6, url: "https://tedmanager.com/telecharger/" }] };
+            fetch(process.env.DISCORD_WEBHOOK, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then(r => console.log("Discord", r.status));
+          ' "$VER" "$SUBJ"
