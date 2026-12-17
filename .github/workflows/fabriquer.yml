@@ -63,11 +63,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: "Annonce Discord (si le salon est relié)"
-        if: ${{ success() && inputs.channel == 'stable' && env.DISCORD_WEBHOOK != '' }}
+        if: ${{ success() && inputs.channel == 'stable' }}
         shell: bash
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         run: |
+          [ -z "$DISCORD_WEBHOOK" ] && { echo "Pas de salon Discord relié"; exit 0; }
           VER=$(node -p "require('./package.json').version")
           SUBJ=$(git log -1 --format=%s | sed -E 's/^[0-9.]+ *[:—-] *//')
           node -e '
