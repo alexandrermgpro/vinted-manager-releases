@@ -35,7 +35,7 @@ jobs:
         run: python3 site/build.py
       - name: Mettre en ligne sur Cloudflare
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_SITE_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_SITE_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: b25f5a1c315676c27e85d4990042ac53
           WORKER: tedmanager
           SITE_DIR: site/dist
