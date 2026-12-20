@@ -47,6 +47,7 @@ jobs:
             "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/workers/scripts/ted-gateway/content" \
             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             -F "metadata=@meta.json;type=application/json" \
-            -F "worker.js=@worker.js;type=application/javascript+module")
+            -F "worker.js=@worker.js;type=application/javascript+module" \
+            -F "webpush.mjs=@server/llm-gateway/webpush.mjs;type=application/javascript+module")
           echo "HTTP $code"; python3 -c "import json;j=json.load(open('out.json'));print('success',j.get('success'),j.get('errors'))"
           test "$code" = "200"
