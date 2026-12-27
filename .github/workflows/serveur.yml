@@ -49,6 +49,7 @@ jobs:
             -F "metadata=@meta.json;type=application/json" \
             -F "worker.js=@worker.js;type=application/javascript+module" \
             -F "webpush.mjs=@server/llm-gateway/webpush.mjs;type=application/javascript+module" \
+            -F "callmail.mjs=@server/llm-gateway/callmail.mjs;type=application/javascript+module" \
             -F "calls.mjs=@server/llm-gateway/calls.mjs;type=application/javascript+module")
           echo "HTTP $code"; python3 -c "import json;j=json.load(open('out.json'));print('success',j.get('success'),j.get('errors'))"
           test "$code" = "200"
